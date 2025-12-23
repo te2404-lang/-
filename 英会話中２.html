@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>English Parts Master: Advanced Structure</title>
+<style>
+    /* --- 基本デザイン --- */
+    body { margin: 0; padding: 0; font-family: "Helvetica Neue", Arial, sans-serif; background: #f0f4f8; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    
+    /* --- 品詞の色定義 --- */
+    :root { 
+        --c-s: #d32f2f; /* 主語(Subject): 赤 */
+        --c-v: #1976d2; /* 動詞(Verb): 青 */
+        --c-o: #388e3c; /* 目的語(Object): 緑 */
+        --c-c: #009688; /* 接続詞(Conjunction/That): 青緑 */
+        --c-a: #7b1fa2; /* 助動詞(Auxiliary): 紫 */
+        --c-m: #f57f17; /* 修飾語(Modifier)/補語: 橙 */
+        --c-text: #333;
+    }
+
+    /* --- スタート画面 --- */
+    #screen-start {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+        z-index: 9999;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        color: white; text-align: center;
+    }
+    #btn-launch {
+        font-size: 1.6rem; font-weight: bold; padding: 20px 60px; border-radius: 50px;
+        background: #00e676; color: #004d40; border: 4px solid white; cursor: pointer;
+        box-shadow: 0 10px 20px rgba(0,0,0,0.3); transition: transform 0.1s; margin-top: 30px;
+    }
+    #btn-launch:active { transform: scale(0.95); }
+
+    /* --- メイン画面 --- */
+    #screen-main { display: none; width: 95%; max-width: 900px; height: 90vh; overflow-y: auto; }
+    .card { background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center; margin-bottom: 20px;}
+
+    /* --- 音楽パネル --- */
+    .music-panel {
+        background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 15px;
+        padding: 10px; margin-bottom: 20px; display: inline-block; width: 100%; box-sizing: border-box;
+    }
+    .btn-music {
+        background: white; border: 1px solid #ccc; padding: 5px 12px; border-radius: 20px;
+        cursor: pointer; font-size: 0.8rem; margin: 0 4px;
+    }
+    .btn-stop { background: #ffebee; border-color: #ffcdd2; color: #c62828; }
+
+    /* --- 問題エリア (日本語) --- */
+    #ja-box { 
+        font-size: 1.3rem; font-weight: bold; margin-bottom: 25px; line-height: 2.2; color: #555; 
+        min-height: 3em; padding: 10px; background: #fafafa; border-radius: 10px;
+    }
+    /* 日本語の色分けクラス */
+    .ja-s { color: var(--c-s); border-bottom: 2px solid var(--c-s); }
+    .ja-v { color: var(--c-v); border-bottom: 2px solid var(--c-v); }
+    .ja-o { color: var(--c-o); border-bottom: 2px solid var(--c-o); }
+    .ja-c { color: var(--c-c); border-bottom: 2px solid var(--c-c); }
+    .ja-a { color: var(--c-a); border-bottom: 2px solid var(--c-a); }
+    .ja-m { color: var(--c-m); border-bottom: 2px solid var(--c-m); }
+    
+    /* --- 選択肢エリア (英語) --- */
+    #en-box { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 30px; min-height: 50px; }
+    select {
+        font-size: 1.1rem; font-weight: bold; padding: 10px 14px; border-radius: 10px; 
+        border: 2px solid #ccc; background: white; outline: none; cursor: pointer; 
+        margin-bottom: 5px; max-width: 100%;
+    }
+    
+    /* 英語の色分けクラス */
+    .sel-s { border-color: var(--c-s); color: var(--c-s); }
+    .sel-v { border-color: var(--c-v); color: var(--c-v); }
+    .sel-o { border-color: var(--c-o); color: var(--c-o); }
+    .sel-c { border-color: var(--c-c); color: var(--c-c); background-color: #e0f2f1; } /* that/接続詞 */
+    .sel-a { border-color: var(--c-a); color: var(--c-a); }
+    .sel-m { border-color: var(--c-m); color: var(--c-m); }
+    
+    .correct { background-color: #e8f5e9 !important; color: #2e7d32 !important; border-color: #2e7d32 !important; pointer-events: none; }
+    .wrong { background-color: #ffebee !important; animation: shake 0.3s; }
+    @keyframes shake { 0% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } 100% { transform: translateX(0); } }
+
+    #btn-next { width: 100%; padding: 20px; background: #37474f; color: white; border: none; border-radius: 12px; font-size: 1.3rem; font-weight:bold; cursor: pointer; margin-top: 10px; transition: opacity 0.2s; }
+    #btn-next:hover { opacity: 0.9; }
+    
+    .footer-info { margin-top: 20px; font-size: 0.8rem; color: #888; }
+    
+    /* 凡例 */
+    .legend { font-size: 0.8rem; margin-bottom: 15px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;}
+    .badge { padding: 2px 8px; border-radius: 4px; color: white; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<div id="screen-start">
+    <h1 style="text-shadow:0 2px 5px rgba(0,0,0,0.2); font-size:2.5rem;">English Structure<br><span style="font-size:0.6em">Complex Sentences Edition</span></h1>
+    <p>Loading Data...</p>
+    <button id="btn-launch" onclick="startApp()">START LESSON 🚀</button>
+</div>
+
+<div id="screen-main">
+    <div class="card">
+        <div class="music-panel">
+            <span>🎧 BGM:</span>
+            <button class="btn-music" onclick="playMusic('bgm.mp3')">1</button>
+            <button class="btn-music" onclick="playMusic('bgm2.mp3')">2</button>
+            <button class="btn-music btn-stop" onclick="stopMusic()">STOP</button>
+            <audio id="audio-player" loop></audio>
+        </div>
+
+        <div class="legend">
+            <span class="badge" style="background:var(--c-s)">S:主語</span>
+            <span class="badge" style="background:var(--c-v)">V:動詞</span>
+            <span class="badge" style="background:var(--c-o)">O:目的語</span>
+            <span class="badge" style="background:var(--c-c)">C:接続詞</span>
+            <span class="badge" style="background:var(--c-m)">M:修飾/補語</span>
+        </div>
+
+        <div id="ja-box"></div>
+        <div id="en-box"></div>
+        
+        <button id="btn-next" onclick="nextQ()">Next Sentence</button>
+        <div class="footer-info">Question <span id="q-current">0</span> / <span id="q-total">0</span></div>
+    </div>
+</div>
+
+<script>
+// ==========================================
+// 📚 全例文データ (構造強化版)
+// ==========================================
+// タグ凡例: s=主語, v=動詞, o=目的語, c=接続詞(that等), a=助動詞, m=修飾語/補語
+// 日本語側にもタグを導入しました。
+var rawSentences = [
+    // --- Unit 1: Basic ---
+    { j: "私は/s 小野あやかです。/m", e: "I'm/s Ono Ayaka./m" },
+    { j: "あなたは/s 音楽が/o 好きです。/v", e: "You/s like/v music./o" },
+    { j: "あなたは/s 英語を/o とても上手に/m 話します。/v", e: "You/s speak/v English/o very well./m" },
+    
+    // --- Complex Sentences (S+V+ that + S+V...) ---
+    { 
+        j: "私は/s [彼が/s 正しい/m ということを]/c 思います。/v", 
+        e: "I/s think/v that/c he/s is/v right./m" 
+    },
+    { 
+        j: "青木先生は/s [かつて/m この町に/m 5つの書店があった/s ということを]/c 私に/o 言いました。/v", 
+        e: "Ms. Aoki/s told/v me/o that/c there/m used to/a be/v five bookstores/s in this town./m" 
+    },
+    { 
+        j: "グラフは/s [それが/s 上昇している/v ということを]/c 示しています。/v", 
+        e: "The graph/s shows/v that/c it/s is/a rising./v" 
+    },
+    { 
+        j: "私は/s [より多くの人々が/s 盲導犬を/o 持てるようになる/v ことを]/c 望みます。/v", 
+        e: "I/s hope/v that/c more people/s will/a be able to/a have/v guide dogs./o" 
+    },
+    { 
+        j: "私は/s [多くの人が/s この事実を/o 知っているとは]/c 思いません。/v", 
+        e: "I/s don't/a think/v that/c many people/s know/v about this fact./m" 
+        // Note: that is often omitted, but added explicit logic if needed. Here implied or omitted. 
+        // Let's use the explicit structure if implied: "don't think (that)..." 
+    },
+    
+    // --- Indirect Questions / Wh-clauses (S+V+ O[wh+S+V]) ---
+    { 
+        j: "あなたは/s [ジャック・オー・ランタンの/o 作り方を]/o 知っていますか？/v", 
+        e: "Do/a you/s know/v how/o to/a make/v a jack-o'-lantern?/o" 
+    },
+    { 
+        j: "私は/s [次に/m 何を/o すべきか]/o わかっています。/v", 
+        e: "I/s know/v what/o to/a do/v next./m" 
+    },
+    { 
+        j: "彼が/s [いつ/m 来るか]/c 知っていますか？/v", 
+        e: "Do/a you/s know/v when/c he/s is/a coming?/v" 
+    },
+    { 
+        j: "私は/s [彼が/s いくつの国を/o 訪れたのか]/c 思います。/v", 
+        e: "I/s wonder/v how many countries/o he/s visited./v" 
+    },
+    { 
+        j: "ボブが/s 私に/o [その/o 作り方を]/o 教えてくれました。/v", 
+        e: "Bob/s taught/v me/o how/o to/a make/v one./o" 
+    },
+
+    // --- Unit 6: Future & Auxiliaries ---
+    { j: "私たちは/s しまなみ海道を/o サイクリングする/v つもりです。/a", e: "We/s are going to/a cycle/v down the Shimanami Kaido./m" },
+    { j: "私たちは/s 素晴らしい景色を/o 楽しむ/v つもりです！/a", e: "We're/s going to/a enjoy/v fantastic views!/o" },
+    { j: "そこで/m 村上海賊について/m 学ぶことができます。/v", e: "We/s can/a learn/v about the Murakami Kaizoku/m there./m" },
+    
+    // --- Guide Dogs & Passive Voice ---
+    { j: "このカードは/s 1843年に/m 印刷されました。/v", e: "This card/s was/a printed/v in 1843./m" },
+    { j: "このカードは/s ヘンリー・コールによって/m 送られました。/v", e: "This card/s was/a sent/v by Henry Cole./m" },
+    { j: "贈り物は/s ランナーによって/m 届けられますか？/v", e: "Are/a the gifts/s delivered/v by the runners?/m" },
+    { j: "盲導犬は/s ハーネスを通して/m 主人に/o メッセージを/o 送ることができます。/v", e: "The guide dog/s can/a send/v its owner/o messages/o through a harness./m" },
+
+    // --- Global Warming (Because/If clauses) ---
+    { 
+        j: "[地球上の/m 氷が/s 溶けている/v ので]/c 海面が/s 上昇しています。/v", 
+        e: "The sea level/s is/a rising/v because/c the ice on the earth/s is/a melting./v" 
+    },
+    { 
+        j: "[温室効果ガスが/s 熱を/o 閉じ込める/v ため]/c 気温は/s 上昇しています。/v", 
+        e: "They're/s going up/v because/c some greenhouse gases/s trap/v heat from the sun./o" 
+    },
+    { 
+        j: "[もし/c 温室効果ガスが/s 減れば]/c 気温は/s それほど急激には/m 上がらないでしょう。/v", 
+        e: "The temperature/s will not/a rise/v so sharply/m if/c greenhouse gases/s decrease./v" 
+    }
+];
+
+// ==========================================
+// 🎵 BGM機能
+// ==========================================
+function playMusic(file) {
+    var audio = document.getElementById('audio-player');
+    if (!audio.src.includes(file)) {
+        audio.src = file;
+        audio.volume = 0.3;
+        audio.play().catch(e => console.log("User interaction needed"));
+    } else {
+        audio.paused ? audio.play() : audio.pause();
+    }
+}
+function stopMusic() {
+    var audio = document.getElementById('audio-player');
+    audio.pause(); audio.currentTime = 0;
+}
+
+// ==========================================
+// ⚙️ ゲームエンジン (解析 & 出題)
+// ==========================================
+var processedData = [];
+// ダミー選択肢 (品詞ごと)
+var dummies = {
+    s: ["He", "She", "They", "We", "Everyone", "The man", "It"],
+    v: ["eat", "run", "study", "play", "know", "think", "is", "was", "went"],
+    o: ["tennis", "lunch", "it", "English", "him", "her", "music"],
+    c: ["that", "if", "because", "when", "after", "before"],
+    a: ["can", "will", "must", "should", "did", "do", "does", "are", "was"],
+    m: ["today", "now", "here", "there", "fast", "well", "in the park"]
+};
+
+// 文字列パーサー: "Word/tag Word/tag..." を分解
+function parseTaggedString(str) {
+    var segments = [];
+    // スラッシュ区切りでトークン化 (例: "I'm/s" -> "I'm", "s")
+    // 正規表現で単語とタグを抽出
+    var tokens = str.trim().split(/\s+/);
+    var buffer = [];
+    
+    tokens.forEach(function(token) {
+        // 末尾が /s, /v, /c 等で終わるかチェック
+        var match = token.match(/^(.*)\/([svocam])$/i);
+        if (match) {
+            // バッファに溜まった単語と今回の単語の一部を結合
+            buffer.push(match[1]);
+            var fullPhrase = buffer.join(" ");
+            segments.push({ w: fullPhrase, t: match[2].toLowerCase() });
+            buffer = [];
+        } else {
+            buffer.push(token);
+        }
+    });
+    // 残りがあれば修飾語扱いなどで出すか、無視するか。通常はタグ必須。
+    if(buffer.length > 0) {
+        segments.push({ w: buffer.join(" "), t: "m" }); // default fallback
+    }
+    return segments;
+}
+
+function initData() {
+    processedData = [];
+    rawSentences.forEach(function(item) {
+        // 日本語と英語両方をパース
+        var jSegs = parseTaggedString(item.j);
+        var eSegs = parseTaggedString(item.e);
+        
+        if(eSegs.length > 0) {
+            processedData.push({ j: jSegs, e: eSegs });
+        }
+    });
+    document.getElementById('status-text').innerText = "Ready (" + processedData.length + " sentences)";
+}
+
+var currentIndex = -1;
+
+function startApp() {
+    if(processedData.length === 0) initData();
+    // シャッフル
+    processedData.sort(function() { return Math.random() - 0.5; });
+    
+    document.getElementById('screen-start').style.display = 'none';
+    document.getElementById('screen-main').style.display = 'block';
+    document.getElementById('q-total').innerText = processedData.length;
+    nextQ();
+}
+
+function nextQ() {
+    currentIndex++;
+    if(currentIndex >= processedData.length) {
+        alert("All questions completed! 🎉");
+        currentIndex = 0;
+        processedData.sort(function() { return Math.random() - 0.5; });
+    }
+    
+    document.getElementById('q-current').innerText = currentIndex + 1;
+    var q = processedData[currentIndex];
+    
+    // --- 日本語表示エリア生成 ---
+    var jBox = document.getElementById('ja-box');
+    jBox.innerHTML = "";
+    q.j.forEach(function(seg) {
+        var span = document.createElement('span');
+        span.innerText = seg.w;
+        span.className = "ja-" + seg.t; // ja-s, ja-v 等
+        span.style.marginRight = "5px";
+        span.style.paddingBottom = "2px";
+        jBox.appendChild(span);
+    });
+    
+    // --- 英語選択肢エリア生成 ---
+    var eBox = document.getElementById('en-box');
+    eBox.innerHTML = "";
+    
+    q.e.forEach(function(p) {
+        var sel = document.createElement('select');
+        sel.className = "sel-" + p.t; // 色分け
+        
+        // デフォルト
+        var def = document.createElement('option');
+        def.text = "??"; def.value = "";
+        sel.add(def);
+
+        // 正解 + ダミー
+        var list = [p.w];
+        var dList = dummies[p.t] || ["is", "it"];
+        // 自分自身を除外してランダム3つ
+        dList = dList.filter(function(w) { return w !== p.w; })
+                     .sort(function() { return 0.5 - Math.random(); })
+                     .slice(0, 3);
+        
+        list = list.concat(dList);
+        list.sort(function() { return 0.5 - Math.random(); });
+
+        list.forEach(function(w) {
+            var opt = document.createElement('option');
+            opt.text = w; opt.value = w;
+            sel.add(opt);
+        });
+
+        // 正誤判定
+        sel.onchange = function() {
+            if(this.value === p.w) {
+                this.classList.add('correct');
+                this.classList.remove('wrong');
+                speak(this.value);
+            } else {
+                this.classList.add('wrong');
+                this.classList.remove('correct');
+            }
+        };
+        eBox.appendChild(sel);
+    });
+}
+
+function speak(txt) {
+    if ('speechSynthesis' in window) {
+        var u = new SpeechSynthesisUtterance(txt);
+        u.lang = 'en-US';
+        window.speechSynthesis.speak(u);
+    }
+}
+
+// 初期化
+window.onload = initData;
+</script>
+</body>
+</html>

@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Part Master Ultimate</title>
+    <style>
+        /* --- 全体設定 --- */
+        body { margin: 0; padding: 0; font-family: "Helvetica Neue", Arial, sans-serif; background: #eef2f5; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        
+        /* --- カラーパレット --- */
+        :root { 
+            --c-s: #d32f2f; /* 主語:赤 */
+            --c-v: #1976d2; /* 動詞:青 */
+            --c-o: #388e3c; /* 目的語:緑 */
+            --c-a: #7b1fa2; /* 助動詞:紫 */
+            --c-m: #f57f17; /* 修飾語:橙 */
+        }
+
+        /* --- スタート画面 --- */
+        #screen-start {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            z-index: 9999;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        #btn-launch {
+            font-size: 1.8rem; font-weight: bold; padding: 20px 50px; border-radius: 50px;
+            background: #ff4081; color: white; border: 4px solid white; cursor: pointer;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3); transition: transform 0.1s;
+        }
+        #btn-launch:active { transform: scale(0.95); }
+
+        /* --- メイン画面 --- */
+        #screen-main { display: none; width: 95%; max-width: 800px; height: 90vh; overflow-y: auto; }
+        .card { background: white; padding: 25px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center; margin-bottom: 20px;}
+
+        /* --- 🎵 BGMコントロールパネル --- */
+        .music-panel {
+            background-color: #f8f9fa;
+            border-radius: 15px;
+            padding: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #eee;
+        }
+        .music-title { margin: 0 0 10px 0; font-size: 0.9rem; color: #666; font-weight: bold; }
+        .music-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+        .btn-music {
+            padding: 8px 12px; border: 1px solid #ccc; background: white; border-radius: 20px;
+            cursor: pointer; font-size: 0.85rem; transition: background 0.2s;
+        }
+        .btn-music:hover { background: #e0e0e0; }
+        .btn-stop { background: #ffcdd2; border-color: #ef9a9a; }
+        #musicPlayer { display: none; } 
+
+        /* --- 問題エリア --- */
+        #ja-box { font-size: 1.2rem; font-weight: bold; margin-bottom: 25px; line-height: 2.0; color: #444; }
+        /* 日本語の色分け */
+        .u-s { border-bottom: 3px solid var(--c-s); color: var(--c-s); padding: 0 2px; }
+        .u-v { border-bottom: 3px solid var(--c-v); color: var(--c-v); padding: 0 2px; }
+        .u-o { border-bottom: 3px solid var(--c-o); color: var(--c-o); padding: 0 2px; }
+        .u-a { border-bottom: 3px solid var(--c-a); color: var(--c-a); padding: 0 2px; }
+        .u-m { border-bottom: 3px solid var(--c-m); color: var(--c-m); padding: 0 2px; }
+
+        /* --- 英語選択エリア --- */
+        #en-box { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 30px; }
+        select {
+            font-size: 1.1rem; font-weight: bold; padding: 8px 12px; border-radius: 10px; 
+            border: 2px solid #ccc; background: white; outline: none; cursor: pointer; 
+            transition: all 0.3s; box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 5px;
+        }
+        /* 選択肢ごとの色 */
+        .sel-s { border-color: var(--c-s); color: var(--c-s); }
+        .sel-v { border-color: var(--c-v); color: var(--c-v); }
+        .sel-o { border-color: var(--c-o); color: var(--c-o); }
+        .sel-a { border-color: var(--c-a); color: var(--c-a); }
+        .sel-m { border-color: var(--c-m); color: var(--c-m); }
+        
+        /* 正解・不正解のアニメーション */
+        .correct { background-color: #e8f5e9 !important; color: #2e7d32 !important; border-color: #2e7d32 !important; transform: scale(1.05); }
+        .wrong { background-color: #ffebee !important; animation: shake 0.3s; }
+        @keyframes shake { 0% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } 100% { transform: translateX(0); } }
+
+        #btn-next { width: 100%; padding: 18px; background: #333; color: white; border: none; border-radius: 12px; font-size: 1.2rem; font-weight: bold; cursor: pointer; transition: opacity 0.2s; margin-top: 10px; }
+        #btn-next:hover { opacity: 0.9; }
+
+        /* クレジットなどの微調整 */
+        .footer-info { margin-top: 20px; font-size: 0.8rem; color: #888; }
+    </style>
+</head>
+<body>
+
+    <div id="screen-start">
+        <h1 style="color:white; margin-bottom:30px; text-shadow:0 2px 5px rgba(0,0,0,0.2); text-align:center;">English Parts Master<br><span style="font-size:0.6em">Ultimate Edition</span></h1>
+        <button id="btn-launch" onclick="startApp()">START APP 🚀</button>
+        <p style="color:rgba(255,255,255,0.8); margin-top:20px;">BGM: Ready (3 Tracks)</p>
+    </div>
+
+    <div id="screen-main">
+        <div class="card">
+            
+            <div class="music-panel">
+                <p class="music-title">🎧 BGM Select</p>
+                <audio id="musicPlayer" loop preload="auto" src="bgm.mp3"></audio>
+                
+                <div class="music-btns">
+                    <button class="btn-music" onclick="changeMusic('bgm.mp3')">🎵 Track 1</button>
+                    <button class="btn-music" onclick="changeMusic('bgm2.mp3')">🎹 Track 2</button>
+                    <button class="btn-music" onclick="changeMusic('bgm3.mp3')">🎸 Track 3</button>
+                    <button class="btn-music btn-stop" onclick="stopMusic()">⏹ STOP</button>
+                </div>
+            </div>
+            <div id="ja-box"></div>
+            <div id="en-box"></div>
+            
+            <button id="btn-next" onclick="nextQ()">次の文章 / Next Question</button>
+
+            <div class="footer-info">Total Questions: <span id="q-count">0</span></div>
+        </div>
+    </div>
+
+<script>
+    // ==========================================
+    // 🎵 音楽コントロール
+    // ==========================================
+    
+    function changeMusic(filename) {
+        var player = document.getElementById('musicPlayer');
+        // 現在のファイルと違う場合、または停止中の場合に再生する
+        if (!player.src.includes(filename) || player.paused) {
+            player.src = filename;
+            player.volume = 0.3; // 音量30%
+            player.play().catch(e => console.log("Play error:", e));
+        }
+    }
+
+    function stopMusic() {
+        var player = document.getElementById('musicPlayer');
+        player.pause();
+    }
+
+    // ==========================================
+    // 📚 例文データ (全約70文)
+    // ==========================================
+    // s:主語, v:動詞, o:目的語/補語, a:助動詞, m:修飾語
+    const data = [
+        { j: [{t:'s',w:'私は'}, {t:'o',w:'小野あやかです。'}], e: [{t:'s',w:"I'm"}, {t:'o',w:"Ono Ayaka."}] },
+        { j: [{t:'v',w:'呼んでください'}, {t:'o',w:'私を'}, {t:'o',w:'アヤと。'}], e: [{t:'v',w:"Please call"}, {t:'o',w:"me"}, {t:'o',w:"Aya."}] },
+        { j: [{t:'s',w:'あなたは'}, {t:'v',w:'好きです'}, {t:'o',w:'音楽が。'}], e: [{t:'s',w:"You"}, {t:'v',w:"like"}, {t:'o',w:"music."}] },
+        { j: [{t:'s',w:'私は'}, {t:'v',w:'吹きます'}, {t:'o',w:'トランペットを。'}], e: [{t:'s',w:"I"}, {t:'v',w:"play"}, {t:'o',w:"the trumpet."}] },
+        { j: [{t:'s',w:'私は'}, {t:'a',w:'しません'}, {t:'v',w:'演奏'}, {t:'o',w:'どの楽器も。'}], e: [{t:'s',w:"I"}, {t:'a',w:"don't"}, {t:'v',w:"play"}, {t:'o',w:"any musical instruments."}] },
+        { j: [{t:'s',w:'私は'}, {t:'v',w:'習いたい'}, {t:'o',w:'ひとつ。'}], e: [{t:'s',w:"I"}, {t:'v',w:"want to learn"}, {t:'o',w:"one."}] },
+        { j: [{t:'s',w:'私は'}, {t:'v',w:'出身です'}, {t:'o',w:'フロリダの。'}], e: [{t:'s',w:"I'm"}, {t:'v',w:"from"}, {t:'o',w:"Florida."}] },
+        { j: [{t:'s',w:'あなたは'}, {t:'v',w:'出身です'}, {t:'o',w:'アメリカの。'}], e: [{t:'s',w:"You"}, {t:'v',w:"are from"}, {t:'o',w:"the U.S."}] },
+        { j: [{t:'s',w:'あなたは'}, {t:'v',w:'話します'}, {t:'o',w:'英語を'}, {t:'m',w:'とても上手に。'}], e: [{t:'s',w:"You"}, {t:'v',w:"speak"}, {t:'o',w:"English"}, {t:'m',w:"very well."}] },
+        { j: [{t:'v',w:'ですか'}, {t:'s',w:'あなたも'}, {t:'o',w:'アメリカ出身？'}], e: [{t:'v',w:"Are"}, {t:'s',w:"you"}, {t:'o',w:"from the U.S., too?"}] },
+        { j: [{t:'a',w:'あなたは'}, {t:'v',w:'知っていますか'}, {t:'o',w:'シンガポールについて？'}], e: [{t:'a',w:"Do"}, {t:'s',w:"you"}, {t:'v',w:"know"}, {t:'o',w:"anything about Singapore?"}] },
+        { j: [{t:'s',w:'私は'}, {t:'v',w:'好きです'}, {t:'o',w:'スポーツをすることが。'}], e: [{t:'s',w:"I"}, {t:'v',w:"like"}, {t:'o',w:"playing sports."}] },
+        { j: [{t:'s',w:'私は'}, {t:'a',w:'できます'}, {t:'v',w:'走る'}, {t:'m',w:'速く。'}], e: [{t:'s',w:"I"}, {t:'a',w:"can"}, {t:'v',w:"run"}, {t:'m',w:"fast."}] },
+        { j: [{t:'s',w:'しかし私は'}, {t:'a',w:'できません'}, {t:'v',w:'泳ぐ'}, {t:'m',w:'上手に。'}], e: [{t:'s',w:"But I"}, {t:'a',w:"can't"}, {t:'v',w:"swim"}, {t:'m',w:"well."}] },
+        { j: [{t:'o',w:'何が'}, {t:'s',w:'あなたの好きなスポーツですか？'}], e: [{t:'o',w:"What's"}, {t:'s',w:"your favorite sport?"}] },
+        { j: [{t:'v',w:'しましょう'}, {t:'o',w:'キャッチボールを'}, {t:'m',w:'いつか！'}], e: [{t:'v',w:"Let's play"}, {t:'o',w:"catch"}, {t:'m',w:"sometime!"}] },
+        { j: [{t:'s',w:'私は'}, {t:'v',w:'得意ではない'}, {t:'o',w:'それに。'}], e: [{t:'s',w:"I'm"}, {t:'v',w:"not good"}, {t:'o',w:"at it."}] },
+        { j: [{t:'a',w:'できますか'}, {t:'s',w:'あなたは'}, {t:'v',w:'演奏する'}, {t:'o',w:'多くの曲を？'}], e: [{t:'a',w:"Can"}, {t:'s',w:"you"}, {t:'v',w:"play"}, {t:'o',w:"many songs?"}] },
+        { j: [{t:'s',w:'私は'}, {t:'v',w:'好きです'}, {t:'o',w:'話すことが'}, {t:'m',w:'人々と。'}], e: [{t:'s',w:"I"}, {t:'v',w:"like"}, {t:'o',w:"talking"}, {t:'m',w:"with people."}] },
+        { j: [{t:'s',w:'私は'}, {t:'v',w:'必要です'}, {t:'o',w:'もっと練習が。'}], e: [{t:'s',w:"I"}, {t:'v',w:"need"}, {t:'o',w:"more practice."}] },
+        { j: [{t:'o',w:'どんな食べ物を'}, {t:'a',w:'～か'}, {t:'s',w:'あなたは'}, {t:'v',w:'好きです？'}], e: [{t:'o',w:"What food"}, {t:'a',w:"do"}, {t:'s',w:"you"}, {t:'v',w:"like?"}] },
+        { j: [{t:'s',w:'私は'}, {t:'v',w:'好きです'}, {t:'o',w:'餃子が。'}], e: [{t:'s',w:"I"}, {t:'v',w:"like"}, {t:'o',w:"dumplings."}] },
+        { j: [{t:'a',w:'できますか'}, {t:'s',w:'あなたは'}, {t:'v',w:'書く'}, {t:'o',w:'餃子を'}, {t:'m',w:'漢字で？'}], e: [{t:'a',w:"Can"}, {t:'s',w:"you"}, {t:'v',w:"write"}, {t:'o',w:"dumplings"}, {t:'m',w:"in kanji?"}] },
+        { j: [{t:'o',w:'何を'}, {t:'a',w:'～か'}, {t:'s',w:'あなたは'}, {t:'v',w:'する'}, {t:'m',w:'自由時間に？'}], e: [{t:'o',w:"What"}, {t:'a',w:"do"}, {t:'s',w:"you"}, {t:'v',w:"do"}, {t:'m',w:"in your free time?"}] },
+        { j: [{t:'s',w:'私は'}, {t:'v',w:'聴きます'}, {t:'o',w:'音楽を。'}], e: [{t:'s',w:"I"}, {t:'v',w:"listen to"}, {t:'o',w:"music."}] },
+        { j: [{t:'s',w:'私は'}, {t:'v',w:'欲しい'}, {t:'o',w:'彼女の新しいアルバムが'}, {t:'m',w:'誕生日に。'}], e: [{t:'s',w:"I"}, {t:'v',w:"want"}, {t:'o',w:"her new album"}, {t:'m',w:"for my birthday."}] },
+        { j: [{t:'s',w:'私は'}, {t:'v',w:'行きました'}, {t:'o',w:'学校へ'}, {t:'m',w:'バンド練習のために。'}], e: [{t:'s',w:"I"}, {t:'v',w:"went"}, {t:'o',w:"to school"}, {t:'m',w:"for band practice."}] },
+        { j: [{t:'s',w:'それは'}, {t:'v',w:'でした'}, {t:'o',w:'とても楽しかった。'}], e: [{t:'s',w:"It"}, {t:'v',w:"was"}, {t:'o',w:"a lot of fun."}] },
+        { j: [{t:'o',w:'どう'}, {t:'v',w:'でしたか'}, {t:'s',w:'テニスの練習は？'}], e: [{t:'o',w:"How"}, {t:'v',w:"was"}, {t:'s',w:"your tennis practice?"}] },
+        { j: [{t:'s',w:'私たちは'}, {t:'a',w:'しなかった'}, {t:'v',w:'ある(練習が)'}, {t:'m',w:'昨日は。'}], e: [{t:'s',w:"We"}, {t:'a',w:"didn't"}, {t:'v',w:"have"}, {t:'o',w:"it"}, {t:'m',w:"yesterday."}] },
+        { j: [{t:'s',w:'私は'}, {t:'v',w:'話しました'}, {t:'m',w:'おばあちゃんと'}, {t:'m',w:'オンラインで。'}], e: [{t:'s',w:"I"}, {t:'v',w:"talked"}, {t:'m',w:"with my grandma"}, {t:'m',w:"online."}] },
+        { j: [{t:'s',w:'私は'}, {t:'m',w:'また'}, {t:'v',w:'話したかった'}, {t:'m',w:'おじいちゃんと、'}, {t:'m',w:'しかし'}, {t:'s',w:'彼は'}, {t:'v',w:'いなかった。'}], e: [{t:'s',w:"I"}, {t:'m',w:"also"}, {t:'v',w:"wanted to talk"}, {t:'m',w:"with my grandpa,"}, {t:'m',w:"but"}, {t:'s',w:"he"}, {t:'v',w:"wasn't there."}] },
+        { j: [{t:'a',w:'～か'}, {t:'s',w:'あなたは'}, {t:'v',w:'ありましたか'}, {t:'o',w:'試合が'}, {t:'m',w:'最近？'}], e: [{t:'a',w:"Did"}, {t:'s',w:"you"}, {t:'v',w:"have"}, {t:'o',w:"a game"}, {t:'m',w:"recently?"}] },
+        { j: [{t:'s',w:'私たちは'}, {t:'v',w:'ありました'}, {t:'o',w:'試合が'}, {t:'m',w:'この前の土曜日に。'}], e: [{t:'s',w:"We"}, {t:'v',w:"had"}, {t:'o',w:"a game"}, {t:'m',w:"last Saturday."}] },
+        { j: [{t:'s',w:'私は'}, {t:'v',w:'撮りました'}, {t:'o',w:'多くの写真を'}, {t:'m',w:'ハナの。'}], e: [{t:'s',w:"I"}, {t:'v',w:"took"}, {t:'o',w:"a lot of pictures"}, {t:'m',w:"of Hana."}] },
+        { j: [{t:'s',w:'彼女は'}, {t:'v',w:'食べる'}, {t:'o',w:'たくさん、'}, {t:'m',w:'そして'}, {t:'s',w:'彼女は'}, {t:'v',w:'大好きです'}, {t:'o',w:'ブロッコリーが！'}], e: [{t:'s',w:"She"}, {t:'v',w:"eats"}, {t:'o',w:"a lot,"}, {t:'m',w:"and"}, {t:'s',w:"she"}, {t:'v',w:"loves"}, {t:'o',w:"broccoli!"}] },
+        { j: [{t:'s',w:'彼女は'}, {t:'a',w:'～ない'}, {t:'v',w:'好き'}, {t:'o',w:'それを。'}], e: [{t:'s',w:"She"}, {t:'a',w:"doesn't"}, {t:'v',w:"like"}, {t:'o',w:"it."}] },
+        { j: [{t:'a',w:'～か'}, {t:'s',w:'彼は'}, {t:'m',w:'よく'}, {t:'v',w:'料理しますか？'}], e: [{t:'a',w:"Does"}, {t:'s',w:"he"}, {t:'m',w:"often"}, {t:'v',w:"cook?"}] },
+        { j: [{t:'m',w:'どこで'}, {t:'a',w:'～か'}, {t:'s',w:'彼は'}, {t:'v',w:'働いていますか？'}], e: [{t:'m',w:"Where"}, {t:'a',w:"does"}, {t:'s',w:"he"}, {t:'v',w:"work?"}] },
+        { j: [{t:'s',w:'彼は'}, {t:'v',w:'働いています'}, {t:'m',w:'日本食レストランで。'}], e: [{t:'s',w:"He"}, {t:'v',w:"works"}, {t:'m',w:"at a Japanese restaurant."}] },
+        { j: [{t:'s',w:'彼は'}, {t:'m',w:'時々'}, {t:'v',w:'料理します'}, {t:'m',w:'私たちのためにも。'}], e: [{t:'s',w:"He"}, {t:'m',w:"sometimes"}, {t:'v',w:"cooks"}, {t:'m',w:"for us, too."}] },
+        { j: [{t:'o',w:'何冊の本を'}, {t:'m',w:'キタノによる'}, {t:'a',w:'～か'}, {t:'s',w:'彼女は'}, {t:'v',w:'持っていますか？'}], e: [{t:'o',w:"How many books"}, {t:'m',w:"by Kitano"}, {t:'a',w:"does"}, {t:'s',w:"she"}, {t:'v',w:"have?"}] },
+        { j: [{t:'s',w:'彼女は'}, {t:'v',w:'持っています'}, {t:'o',w:'約20冊を。'}], e: [{t:'s',w:"She"}, {t:'v',w:"has"}, {t:'o',w:"about 20."}] },
+        { j: [{t:'s',w:'あなたは'}, {t:'a',w:'～ない'}, {t:'v',w:'授業を受けている'}, {t:'m',w:'今、'}, {t:'m',w:'ですよね？'}], e: [{t:'s',w:"You"}, {t:'a',w:"are not"}, {t:'v',w:"having"}, {t:'o',w:"a class"}, {t:'m',w:"now,"}, {t:'m',w:"right?"}] },
+        { j: [{t:'s',w:'私たちは'}, {t:'v',w:'お茶をしています'}, {t:'m',w:'今。'}], e: [{t:'s',w:"We're"}, {t:'v',w:"having"}, {t:'o',w:"morning tea"}, {t:'m',w:"now."}] },
+        { j: [{t:'s',w:'あの生徒は'}, {t:'v',w:'食べています'}, {t:'o',w:'おやつを。'}], e: [{t:'s',w:"That student"}, {t:'v',w:"is eating"}, {t:'o',w:"a snack."}] },
+        { j: [{t:'s',w:'あれらの生徒は'}, {t:'v',w:'おしゃべりしています'}, {t:'m',w:'ベンチで。'}], e: [{t:'s',w:"Those students"}, {t:'v',w:"are chatting"}, {t:'m',w:"on a bench."}] },
+        { j: [{t:'m',w:'何時に'}, {t:'a',w:'～か'}, {t:'s',w:'あなたは'}, {t:'v',w:'食べますか'}, {t:'o',w:'昼食を？'}], e: [{t:'m',w:"What time"}, {t:'a',w:"do"}, {t:'s',w:"you"}, {t:'v',w:"have"}, {t:'o',w:"lunch?"}] },
+        { j: [{t:'s',w:'何人かの少女は'}, {t:'v',w:'練習しています'}, {t:'m',w:'学校の合唱コンクールのために。'}], e: [{t:'s',w:"Some girls"}, {t:'v',w:"are practicing"}, {t:'m',w:"for our school’s chorus contest."}] },
+        { j: [{t:'o',w:'何を'}, {t:'v',w:'していますか'}, {t:'s',w:'彼女は？'}], e: [{t:'o',w:"What"}, {t:'v',w:"is"}, {t:'s',w:"she"}, {t:'v',w:"doing?"}] },
+        { j: [{t:'o',w:'どのレストランを'}, {t:'a',w:'～か'}, {t:'s',w:'あなたは'}, {t:'v',w:'勧めますか？'}], e: [{t:'o',w:"Which restaurant"}, {t:'a',w:"do"}, {t:'s',w:"you"}, {t:'v',w:"recommend?"}] },
+        { j: [{t:'m',w:'なぜ'}, {t:'a',w:'～か'}, {t:'s',w:'あなたは'}, {t:'v',w:'勧めるのですか'}, {t:'o',w:'そのレストランを？'}], e: [{t:'m',w:"Why"}, {t:'a',w:"do"}, {t:'s',w:"you"}, {t:'v',w:"recommend"}, {t:'o',w:"that restaurant?"}] },
+        { j: [{t:'m',w:'なぜなら'}, {t:'s',w:'彼らのランチスペシャルは'}, {t:'v',w:'です'}, {t:'o',w:'とても良い。'}], e: [{t:'m',w:"Because"}, {t:'s',w:"their lunch special"}, {t:'v',w:"is"}, {t:'o',w:"very good."}] },
+        { j: [{t:'s',w:'彼は'}, {t:'v',w:'作りました'}, {t:'o',w:'夕食を'}, {t:'m',w:'昨夜。'}], e: [{t:'s',w:"He"}, {t:'v',w:"made"}, {t:'o',w:"dinner"}, {t:'m',w:"last night."}] },
+        { j: [{t:'s',w:'人々は'}, {t:'a',w:'すべきではない'}, {t:'v',w:'連れてくる'}, {t:'o',w:'ペットを。'}], e: [{t:'s',w:"People"}, {t:'a',w:"should not"}, {t:'v',w:"bring"}, {t:'o',w:"pets."}] },
+        { j: [{t:'s',w:'ペンギンは'}, {t:'a',w:'しなければならない'}, {t:'v',w:'渡る'}, {t:'m',w:'ここを。'}], e: [{t:'s',w:"Penguins"}, {t:'a',w:"have to"}, {t:'v',w:"cross"}, {t:'m',w:"here."}] },
+        { j: [{t:'s',w:'ペンギンは'}, {t:'a',w:'する必要はない'}, {t:'v',w:'理解する'}, {t:'o',w:'その記号を。'}], e: [{t:'s',w:"Penguins"}, {t:'a',w:"don't have to"}, {t:'v',w:"understand"}, {t:'o',w:"the symbol."}] },
+        { j: [{t:'s',w:'ドライバーは'}, {t:'a',w:'しなければならない'}, {t:'v',w:'注意する。'}], e: [{t:'s',w:"Drivers"}, {t:'a',w:"have to"}, {t:'v',w:"be careful."}] },
+        { j: [{t:'m',w:'例えば、'}, {t:'s',w:'来場者たちは'}, {t:'a',w:'できた'}, {t:'v',w:'見つける'}, {t:'o',w:'救護室を'}, {t:'m',w:'簡単に。'}], e: [{t:'m',w:"For example,"}, {t:'s',w:"visitors"}, {t:'a',w:"were able to"}, {t:'v',w:"find"}, {t:'o',w:"first-aid rooms"}, {t:'m',w:"easily."}] },
+        { j: [{t:'s',w:'私は'}, {t:'a',w:'つもりです'}, {t:'v',w:'訪問する'}, {t:'o',w:'彼を'}, {t:'m',w:'今週末。'}], e: [{t:'s',w:"I'm"}, {t:'a',w:"going to"}, {t:'v',w:"visit"}, {t:'o',w:"him"}, {t:'m',w:"this weekend."}] },
+        { j: [{t:'s',w:'私は'}, {t:'v',w:'本当に楽しみにしています'}, {t:'o',w:'それを。'}], e: [{t:'s',w:"I'm"}, {t:'v',w:"really looking forward to"}, {t:'o',w:"it."}] },
+        { j: [{t:'v',w:'ですか'}, {t:'s',w:'彼は'}, {t:'a',w:'つもり'}, {t:'v',w:'連れて行く'}, {t:'o',w:'あなたを'}, {t:'m',w:'ビーチへ？'}], e: [{t:'v',w:"Is"}, {t:'s',w:"he"}, {t:'a',w:"going to"}, {t:'v',w:"take"}, {t:'o',w:"you"}, {t:'m',w:"to the beach?"}] },
+        { j: [{t:'s',w:'私たちは'}, {t:'a',w:'つもりです'}, {t:'v',w:'ドライブする'}, {t:'m',w:'ビーチへ'}, {t:'m',w:'朝早くに。'}], e: [{t:'s',w:"We're"}, {t:'a',w:"going to"}, {t:'v',w:"drive"}, {t:'m',w:"to the beach"}, {t:'m',w:"early in the morning."}] },
+        { j: [{t:'s',w:'あなたは'}, {t:'a',w:'でしょう'}, {t:'v',w:'見る'}, {t:'o',w:'太陽を'}, {t:'m',w:'すぐに。'}], e: [{t:'s',w:"You'll"}, {t:'v',w:"see"}, {t:'o',w:"the sun"}, {t:'m',w:"soon."}] },
+        { j: [{t:'s',w:'太陽は'}, {t:'v',w:'変えます'}, {t:'o',w:'氷を'}, {t:'m',w:'青から赤へ。'}], e: [{t:'s',w:"The sun"}, {t:'v',w:"changes"}, {t:'o',w:"the ice"}, {t:'m',w:"from blue to red."}] },
+        { j: [{t:'s',w:'あなたは'}, {t:'a',w:'できる'}, {t:'v',w:'撮る'}, {t:'o',w:'いくつかの素晴らしい写真を。'}], e: [{t:'s',w:"You"}, {t:'a',w:"can"}, {t:'v',w:"take"}, {t:'o',w:"some wonderful photos."}] },
+        { j: [{t:'s',w:'私は'}, {t:'a',w:'つもりです'}, {t:'v',w:'ベストを尽くす。'}], e: [{t:'s',w:"I'll"}, {t:'v',w:"try"}, {t:'o',w:"my best."}] },
+        { j: [{t:'o',w:'なんて美しい写真！'}, {t:'v',w:'ですか'}, {t:'s',w:'これは'}, {t:'o',w:'氷？'}], e: [{t:'o',w:"What a beautiful photo!"}, {t:'v',w:"Is"}, {t:'s',w:"this"}, {t:'o',w:"ice?"}] },
+        { j: [{t:'s',w:'氷は'}, {t:'v',w:'輝いています'}, {t:'m',w:'日光の中で。'}], e: [{t:'s',w:"The ice"}, {t:'v',w:"is shining"}, {t:'m',w:"in the sunlight."}] },
+        { j: [{t:'v',w:'あります'}, {t:'s',w:'とても多くのTシャツが'}, {t:'m',w:'あなたのクローゼットに。'}], e: [{t:'v',w:"There are"}, {t:'s',w:"so many T-shirts"}, {t:'m',w:"in your closet."}] },
+        { j: [{t:'v',w:'あります'}, {t:'s',w:'リサイクルボックスが'}, {t:'m',w:'あそこに。'}], e: [{t:'v',w:"There is"}, {t:'s',w:"a recycling box"}, {t:'m',w:"over there."}] },
+        { j: [{t:'m',w:'今日、'}, {t:'v',w:'あります'}, {t:'s',w:'多くの製品が'}, {t:'m',w:'私たちの周りに。'}], e: [{t:'m',w:"Today,"}, {t:'v',w:"there are"}, {t:'s',w:"many products"}, {t:'m',w:"around us."}] }
+    ];
+
+    // ダミーの選択肢（シャッフル用）
+    const dummies = {
+        s: ["I", "You", "He", "She", "We", "They", "Ken", "Penguins", "Drivers", "The sun", "It", "That student"],
+        v: ["like", "play", "speak", "have", "want", "eat", "cook", "run", "swim", "know", "visit", "is", "are", "was", "were", "recommend", "made", "bring", "cross", "find", "take", "drive", "see", "try", "changes"],
+        o: ["music", "English", "dumplings", "it", "this", "him", "her", "us", "a snack", "lunch", "dinner", "pets", "the symbol", "ice", "the trumpet"],
+        a: ["can", "will", "do", "does", "did", "should", "must", "don't", "have to", "be", "going to", "able to", "should not", "don't have to"],
+        m: ["well", "fast", "here", "now", "soon", "today", "yesterday", "often", "sometime", "online", "recently", "easily", "for us", "with people", "in kanji"]
+    };
+
+    // ==========================================
+    // ⚙️ アプリの動作ロジック
+    // ==========================================
+
+    function startApp() {
+        // スタート画面を隠してメイン画面を表示
+        document.getElementById('screen-start').style.display = 'none';
+        document.getElementById('screen-main').style.display = 'block';
+        
+        // 音楽再生（ユーザー操作後なので確実に再生されます）
+        // 音量とファイルを再確認して再生
+        const player = document.getElementById('musicPlayer');
+        player.volume = 0.3;
+        
+        // 確実に再生するための処理
+        var playPromise = player.play();
+        if (playPromise !== undefined) {
+            playPromise.then(_ => {
+                // 自動再生成功
+            })
+            .catch(error => {
+                console.log("Auto-play was prevented. user must interact.");
+            });
+        }
+        
+        // 問題数表示
+        document.getElementById('q-count').innerText = data.length;
+
+        // 最初の問題を出題
+        nextQ();
+    }
+
+    function nextQ() {
+        const q = data[Math.floor(Math.random() * data.length)];
+        
+        // 日本語エリア描画
+        const jBox = document.getElementById('ja-box');
+        jBox.innerHTML = "";
+        q.j.forEach(p => {
+            jBox.innerHTML += `<span class="u-${p.t}">${p.w}</span> `;
+        });
+
+        // 英語エリア描画（セレクトボックス）
+        const eBox = document.getElementById('en-box');
+        eBox.innerHTML = "";
+        q.e.forEach(p => {
+            const sel = document.createElement('select');
+            sel.className = `sel-${p.t}`;
+            
+            // デフォルト（??）
+            const def = document.createElement('option');
+            def.text = "??"; def.value = "";
+            sel.add(def);
+
+            // 正解とダミーを混ぜる
+            let list = [p.w];
+            // 種類ごとのダミーリストを取得（なければ汎用リスト）
+            let dList = dummies[p.t] || ["is", "do", "it"]; 
+            // 正解と同じ単語は除外して、ランダムに3つ選ぶ
+            dList = dList.filter(w => w !== p.w).sort(() => 0.5 - Math.random()).slice(0, 3);
+            
+            list = list.concat(dList);
+            list.sort(() => 0.5 - Math.random()); // 全体をシャッフル
+
+            list.forEach(w => {
+                const opt = document.createElement('option');
+                opt.text = w; opt.value = w;
+                sel.add(opt);
+            });
+
+            // 選択したときの動作
+            sel.onchange = function() {
+                if(this.value === p.w) {
+                    this.classList.add('correct');
+                    this.classList.remove('wrong');
+                    speak(this.value); // 正解の単語を読み上げ
+                } else {
+                    this.classList.add('wrong');
+                    this.classList.remove('correct');
+                }
+            };
+            eBox.appendChild(sel);
+        });
+    }
+
+    function speak(txt) {
+        if ('speechSynthesis' in window) {
+            const u = new SpeechSynthesisUtterance(txt);
+            u.lang = 'en-US';
+            u.rate = 1.0;
+            window.speechSynthesis.speak(u);
+        }
+    }
+</script>
+</body>
+</html>
